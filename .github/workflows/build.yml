@@ -23,7 +23,11 @@ jobs:
         run: |
           python3 tests/test_cli.py
           curl -fsSL --retry 3 https://raw.githubusercontent.com/sergeylopukhov/luci-app-yandex-internetometer/4386e49db6d34ba2e0603377d9ef3cd8c1812a2e/tests/test-transfer.py -o "$RUNNER_TEMP/test-transfer.py"
-          python3 "$RUNNER_TEMP/test-transfer.py" build/transfer-native
+          if [ "$RUNNER_OS" = macOS ]; then
+            python3 tests/test_engine.py "$RUNNER_TEMP/test-transfer.py" build/transfer-native
+          else
+            python3 "$RUNNER_TEMP/test-transfer.py" build/transfer-native
+          fi
       - name: Package
         run: |
           tar -czf "yandex-internetometer-${{ matrix.os }}-${{ matrix.arch }}.tar.gz" -C dist yandex-internetometer -C "$GITHUB_WORKSPACE" LICENSE
