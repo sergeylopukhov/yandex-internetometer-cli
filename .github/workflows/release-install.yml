@@ -1,0 +1,38 @@
+name: Check public Linux installer
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['debian:bookworm-slim', 'fedora:latest', 'archlinux:base', 'ubuntu:22.04']
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install public release in a clean distribution
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          docker run --rm -i "$IMAGE" bash -se <<'TEST'
+          if command -v apt-get >/dev/null; then
+            apt-get update -qq && apt-get install -y -qq ca-certificates curl jq util-linux
+          elif command -v dnf >/dev/null; then
+            dnf install -y jq tar gzip findutils util-linux
+          else
+            pacman -Syu --needed --noconfirm curl jq tar gzip util-linux
+          fi
+          curl -fsSLo /tmp/install.sh https://github.com/sergeylopukhov/yandex-internetometer-cli/releases/download/v0.1.0/install.sh
+          # Exercise the same non-root installation path described in the README.
+          mkdir -p /tmp/cli-user
+          chown 65534 /tmp/cli-user
+          setpriv --reuid=65534 --regid=65534 --clear-groups env HOME=/tmp/cli-user sh /tmp/install.sh
+          cli=/tmp/cli-user/.local/bin/yandex-internetometer
+          "$cli" --version | grep -Fx 'yandex-internetometer 0.1.0'
+          if "$cli" --duration 0 --json > /tmp/error.json; then exit 1; fi
+          jq -e '.ok == false' /tmp/error.json
+          # Execute the embedded ELF to verify loader/libc compatibility.
+          sed -n '/^base64 -d <<.ENGINE./,/^ENGINE$/{ /^base64 /d; /^ENGINE$/d; p; }' "$cli" | base64 -d | tar -xz -C /tmp transfer-native
+          /tmp/transfer-native --probe | grep -Fx native-http-1
+          TEST
