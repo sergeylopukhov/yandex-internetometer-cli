@@ -1,0 +1,33 @@
+name: Build and test CLI
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: ubuntu-22.04, os: linux, arch: x86_64}
+          - {runner: ubuntu-22.04-arm, os: linux, arch: arm64}
+          - {runner: macos-15-intel, os: macos, arch: x86_64}
+          - {runner: macos-15, os: macos, arch: arm64}
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          python3 scripts/build.py
+          file build/transfer-native
+      - name: Verify CLI and pinned measurement engine
+        run: |
+          python3 tests/test_cli.py
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/sergeylopukhov/luci-app-yandex-internetometer/4386e49db6d34ba2e0603377d9ef3cd8c1812a2e/tests/test-transfer.py -o "$RUNNER_TEMP/test-transfer.py"
+          python3 "$RUNNER_TEMP/test-transfer.py" build/transfer-native
+      - name: Package
+        run: |
+          tar -czf "yandex-internetometer-${{ matrix.os }}-${{ matrix.arch }}.tar.gz" -C dist yandex-internetometer -C "$GITHUB_WORKSPACE" LICENSE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yandex-internetometer-${{ matrix.os }}-${{ matrix.arch }}
+          path: '*.tar.gz'
