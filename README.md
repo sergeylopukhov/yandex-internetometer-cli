@@ -43,6 +43,8 @@ curl -fsSLo install-internetometer.sh https://github.com/sergeylopukhov/yandex-i
 
 Чтобы вызывать команду по имени, добавьте `export PATH="$HOME/.local/bin:$PATH"` в настройки своей оболочки.
 
+Установку опубликованного архива под обычным пользователем и запуск нативного движка [проверили в Debian 12, Ubuntu 22.04, Fedora и Arch Linux](https://github.com/sergeylopukhov/yandex-internetometer-cli/actions/runs/46911883690).
+
 ### Скачать вручную
 
 | Система | Intel / AMD x86‑64 | ARM64 |
