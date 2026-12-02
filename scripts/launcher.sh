@@ -51,6 +51,8 @@ base64 -d <<'ENGINE' | tar -xz -C "$work" || exit 1
 ENGINE
 printf '%s\n' "$version" > "$work/version"
 measure() {
+    # Keep the worker and all engine descendants in the same process group.
+    set +m
     YANDEX_INTERNETOMETER_LIBRARY=1
     YANDEX_INTERNETOMETER_STATE_DIR=$work/state
     YANDEX_INTERNETOMETER_HISTORY_DIR=$work/history
